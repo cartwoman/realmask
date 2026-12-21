@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; font-src 'none'; frame-src 'none'; object-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<title>真打码 · 涂一下就干净</title>
+<style>
+  :root{
+    --bg:#0d1015; --panel:#151a21; --panel-2:#1b222b; --line:#2a3441;
+    --text:#e6edf3; --muted:#8b98a9; --accent:#4ade80;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden; user-select:none;
+  }
+  .app{display:flex; flex-direction:column; height:100vh}
+
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:12px 18px; border-bottom:1px solid var(--line); background:var(--panel);
+  }
+  .brand{display:flex; align-items:center; gap:10px; min-width:0}
+  .logo{width:34px; height:34px; border-radius:9px; flex:0 0 auto; background:
+    linear-gradient(135deg, rgba(74,222,128,.95) 0 50%, transparent 50%),
+    linear-gradient(315deg, rgba(56,189,248,.9) 0 50%, #233044 50%);
+    position:relative; overflow:hidden;}
+  .logo::after{content:""; position:absolute; inset:0; opacity:.55;
+    background-image:
+      linear-gradient(90deg, rgba(13,16,21,.85) 2px, transparent 2px),
+      linear-gradient(rgba(13,16,21,.85) 2px, transparent 2px);
+    background-size:8px 8px; mix-blend-mode:multiply;}
+  .brand h1{margin:0; font-size:17px; letter-spacing:.02em; white-space:nowrap}
+  .brand h1 span{color:var(--muted); font-weight:500; font-size:12px; margin-left:4px}
+  .brand p{margin:0; font-size:11px; color:var(--muted); white-space:nowrap}
+  .tag{font-size:11px; color:var(--muted); white-space:nowrap}
+
+  .bar{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:10px 18px; border-bottom:1px solid var(--line); background:var(--panel);
+  }
+  .seg{display:flex; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px}
+  .seg button{
+    display:flex; align-items:center; gap:7px; padding:7px 14px; border:none; border-radius:7px;
+    background:transparent; color:var(--muted); cursor:pointer; font:13px/1 inherit; font-family:inherit;
+  }
+  .seg button svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:var(--accent); color:#07130b; font-weight:700}
+  .spacer{flex:1 1 auto}
+  button.btn{
+    padding:8px 14px; border-radius:8px; border:1px solid var(--line);
+    background:var(--panel-2); color:var(--text); cursor:pointer; font-size:13px; font-family:inherit;
+  }
+  button.btn:hover:not(:disabled){border-color:#44566b; background:#222b36}
+  button.btn:disabled{opacity:.38; cursor:not-allowed}
+  button.btn.primary{background:var(--accent); color:#06130a; border-color:var(--accent); font-weight:700}
+  button.btn.primary:hover:not(:disabled){background:#6ee7a0; border-color:#6ee7a0}
+  button.btn:active:not(:disabled){transform:translateY(1px)}
+
+  .stage{flex:1 1 auto; min-height:0; position:relative; display:flex; align-items:center; justify-content:center;
+    padding:18px; overflow:hidden; background:
+    radial-gradient(1200px 500px at 70% -10%, rgba(56,189,248,.07), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(74,222,128,.06), transparent 60%), var(--bg);}
+  .stage.dragover::after{
+    content:"松开鼠标导入截图"; position:absolute; inset:10px; border:2px dashed var(--accent);
+    border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:16px;
+    color:var(--accent); background:rgba(74,222,128,.07); pointer-events:none;
+  }
+  #view{
+    max-width:100%; max-height:100%; width:auto; height:auto; display:block;
+    border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+    cursor:crosshair; touch-action:none; background:#fff;
+  }
+  .placeholder{
+    width:min(520px, 100%); border:1.5px dashed #33414f; border-radius:16px; padding:34px 24px;
+    text-align:center; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:10px;
+    background:rgba(21,26,33,.55);
+  }
+  .placeholder svg{width:44px; height:44px; stroke:var(--accent); fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; opacity:.85}
+  .placeholder .big{font-size:17px; color:#cfd9e4; font-weight:600}
+  .placeholder .sub{font-size:12px; line-height:1.6}
+  .placeholder button{margin-top:6px}
+  .statusbar{
+    display:flex; justify-content:space-between; gap:12px; align-items:center;
+    padding:8px 18px; border-top:1px solid var(--line); background:var(--panel);
+    font-size:12px; color:var(--muted);
+  }
+  #statusText{color:#c6d1de}
+  #metaText{font-variant-numeric:tabular-nums; white-space:nowrap}
+  @media (max-width:700px){
+    .tag{display:none}
+    .bar{padding:8px 12px}
+    .seg button{padding:7px 10px}
+    button.btn{padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>真打码 <span>RealMask</span></h1>
+        <p>打开截图 → 涂一下 → 导出</p>
+      </div>
+    </div>
+    <span class="tag">纯本地 · 不上传</span>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="toolSeg">
+      <button data-tool="rect" class="active" type="button" title="框选一块区域（快捷键 1）">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" stroke-dasharray="3 3"/></svg>框选
+      </button>
+      <button data-tool="brush" type="button" title="涂抹（快捷键 2）">
+        <svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg>涂抹
+      </button>
+    </div>
+    <button class="btn" id="undoBtn" type="button" disabled>撤销</button>
+    <button class="btn" id="resetBtn" type="button" disabled>清除</button>
+    <span class="spacer"></span>
+    <button class="btn" id="copyBtn" type="button" disabled>复制图片</button>
+    <button class="btn primary" id="exportBtn" type="button" disabled>导出 PNG</button>
+  </div>
+
+  <main class="stage" id="stageInner">
+    <div class="placeholder" id="placeholder">
+      <svg viewBox="0 0 24 24"><path d="M4 16l4.5-5 3.5 4 3-3.5L20 17"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9" r="1.4"/></svg>
+      <div class="big">把截图拖到这里</div>
+      <div class="sub">或者 Ctrl+V 粘贴 / 选择截图<br>图片只在这台电脑的浏览器里处理，不上传、不保存</div>
+      <button class="btn primary" id="pickBtn" type="button">选择截图</button>
+    </div>
+    <canvas id="view" hidden></canvas>
+  </main>
+
+  <div class="statusbar">
+    <span id="statusText">等待导入截图…</span>
+    <span id="metaText"></span>
+  </div>
+</div>
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script>
+(() => {
+'use strict';
+
+/* ======================= 小工具 ======================= */
+const $ = id => document.getElementById(id);
+const view = $('view');
+const viewCtx = view.getContext('2d');
+const stageInner = $('stageInner');
+const placeholder = $('placeholder');
+
+const crand = new Uint32Array(1);
+function rnd() { crypto.getRandomValues(crand); return crand[0] / 4294967296; }
+function rndInt(n) { return Math.floor(rnd() * n); }
+function pick(s) { return s[rndInt(s.length)]; }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function css(rgb, a) { return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (a === undefined ? 1 : a) + ')'; }
+function lu(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+
+/* 随机字池：中文为主、混英文字母和数字，看起来像原文 */
+const POOL_CJK = '的一是了我不人在他有这个上们来到时大地为子中你说生国年着就那和要她出也得里后自以会家可下而过天去能对小多然于心学么之都好看起发当没成只如事把还用第样道想作种开美总从无情己面最女但现前些所同日手又行意动方期它头经长儿回位分爱老因很给名法间斯知世什两次使身者被高已亲其进此话常与活正感';
+const POOL_LAT = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+const POOL_NUM = '23456789';
+const POOL_SYM = '#@%&*+=?';
+const POOL = POOL_CJK + POOL_CJK + POOL_LAT + POOL_LAT + POOL_NUM + POOL_SYM + POOL_CJK;
+const FONT_STACK = '"Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB","WenQuanYi Micro Hei",system-ui,sans-serif';
+
+/* ======================= 状态 ======================= */
+const S = {
+  w: 0, h: 0,
+  orig: null,        // 原图 canvas
+  work: null,        // 当前画布（导出只认它）
+  workCtx: null,
+  tool: 'rect',      // 'rect' | 'brush'
+  pad: 4,            // 选区外扩像素（按图片尺寸自动算）
+  brush: 32,         // 涂抹笔刷直径（按图片尺寸自动算）
+  mosaic: 8,         // 马赛克块大小（按图片尺寸自动算）
+  history: [],       // 撤销栈
+  edited: false,
+  dragStart: null, dragCur: null,
+  stroke: null,
+  busy: false,
+};
+const HISTORY_LIMIT = 60;
+
+/* 按图片尺寸自动定三件事：外扩边、笔刷粗细、马赛克块大小 —— 界面不设参数 */
+function autoParams(w, h) {
+  const m = Math.min(w, h);
+  S.pad = clamp(Math.round(m * 0.006), 3, 14);
+  S.brush = clamp(Math.round(m * 0.055), 18, 120);
+  S.mosaic = clamp(Math.round(m * 0.007), 4, 18);
+}
+
+/* ======================= 载入图片 ======================= */
+function loadImageFromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片解码失败')); };
+    img.src = url;
+  });
+}
+async function loadFile(file) {
+  if (!file || !/^image\//.test(file.type || '')) { flash('这个文件不是图片'); return; }
+  try {
+    const img = await loadImageFromBlob(file);
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) throw new Error('空图片');
+    if (w * h > 60e6) throw new Error('图片太大了（超过 6000 万像素）');
+    setImage(img, w, h);
+    flash('已导入 ' + w + ' × ' + h + '，' + (S.tool === 'rect' ? '框选要遮的内容' : '涂抹要遮的内容'));
+  } catch (err) {
+    flash('导入失败：' + (err && err.message ? err.message : err));
+  }
+}
+function setImage(img, w, h) {
+  S.w = w; S.h = h;
+  autoParams(w, h);
+  S.orig = newCanvas(w, h);
+  S.orig.getContext('2d').drawImage(img, 0, 0, w, h);
+  S.work = newCanvas(w, h);
+  S.workCtx = S.work.getContext('2d', { willReadFrequently: true });
+  S.workCtx.drawImage(S.orig, 0, 0);
+  S.history = [];
+  S.edited = false;
+  S.dragStart = S.dragCur = S.stroke = null;
+  view.width = w; view.height = h;
+  view.hidden = false;
+  placeholder.hidden = true;
+  drawView();
+  updateUI();
+}
+
+/* ======================= 画面刷新 ======================= */
+function drawView() {
+  if (!S.work) return;
+  const ctx = viewCtx;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, S.w, S.h);
+  ctx.drawImage(S.work, 0, 0);
+  const lw = Math.max(1.5, Math.min(S.w, S.h) / 400);
+  if (S.dragStart && S.dragCur) {
+    const x = Math.min(S.dragStart.x, S.dragCur.x), y = Math.min(S.dragStart.y, S.dragCur.y);
+    const rw = Math.abs(S.dragCur.x - S.dragStart.x), rh = Math.abs(S.dragCur.y - S.dragStart.y);
+    ctx.fillStyle = 'rgba(74,222,128,.16)';
+    ctx.fillRect(x, y, rw, rh);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = '#4ade80';
+    ctx.setLineDash([6 * lw, 4 * lw]);
+    ctx.strokeRect(x + lw / 2, y + lw / 2, rw - lw, rh - lw);
+    ctx.setLineDash([]);
+  }
+  if (S.stroke && S.stroke.length) {
+    ctx.lineWidth = S.brush;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(74,222,128,.45)';
+    ctx.fillStyle = ctx.strokeStyle;
+    const pts = S.stroke;
+    if (pts.length === 1) {
+      ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, S.brush / 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+  }
+}
+
+/* ======================= 坐标换算 ======================= */
+function toImg(e) {
+  const rect = view.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (view.width / rect.width);
+  const y = (e.clientY - rect.top) * (view.height / rect.height);
+  return { x: clamp(x, 0, S.w - 1), y: clamp(y, 0, S.h - 1) };
+}
+
+/* ======================= 指针事件 ======================= */
+view.addEventListener('pointerdown', e => {
+  if (!S.work || S.busy || e.button !== 0) return;
+  e.preventDefault();
+  view.setPointerCapture(e.pointerId);
+  const p = toImg(e);
+  if (S.tool === 'rect') { S.dragStart = p; S.dragCur = p; }
+  else { S.stroke = [p]; }
+  drawView();
+});
+view.addEventListener('pointermove', e => {
+  if (S.tool === 'rect' && S.dragStart) { S.dragCur = toImg(e); drawView(); }
+  else if (S.stroke) {
+    const p = toImg(e), last = S.stroke[S.stroke.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) >= 1.5) { S.stroke.push(p); drawView(); }
+  }
+});
+function endPointer(e) {
+  if (!S.work) return;
+  if (S.tool === 'rect' && S.dragStart) {
+    const a = S.dragStart, b = S.dragCur || S.dragStart;
+    S.dragStart = S.dragCur = null;
+    const x0 = Math.round(Math.min(a.x, b.x)), y0 = Math.round(Math.min(a.y, b.y));
+    const x1 = Math.round(Math.max(a.x, b.x)), y1 = Math.round(Math.max(a.y, b.y));
+    const rw = Math.max(1, Math.min(S.w, x1) - Math.max(0, x0));
+    const rh = Math.max(1, Math.min(S.h, y1) - Math.max(0, y0));
+    if (rw >= 2 && rh >= 2) applyShape({ kind: 'rect', x: Math.max(0, x0), y: Math.max(0, y0), w: rw, h: rh });
+    drawView();
+  } else if (S.stroke) {
+    const pts = S.stroke; S.stroke = null;
+    if (pts && pts.length) applyShape({ kind: 'brush', pts: pts.slice(), size: S.brush });
+    drawView();
+  }
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', () => { S.dragStart = S.dragCur = S.stroke = null; drawView(); });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { S.dragStart = S.dragCur = S.stroke = null; drawView(); }
+});
+
+/* ======================= 安全底线：选区外扩 ======================= */
+/* 无论框选还是涂抹，都把遮罩往外多盖一圈，避免边缘漏出半个字 */
+function padShape(shape) {
+  const p = S.pad;
+  if (shape.kind === 'rect') {
+    const x0 = Math.max(0, shape.x - p), y0 = Math.max(0, shape.y - p);
+    const x1 = Math.min(S.w, shape.x + shape.w + p), y1 = Math.min(S.h, shape.y + shape.h + p);
+    return { kind: 'rect', x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  return { kind: 'brush', pts: shape.pts, size: shape.size + p * 2 };
+}
+
+/* ======================= 选区 → 遮罩 ======================= */
+function shapeBBox(shape) {
+  if (shape.kind === 'rect') return { x: shape.x, y: shape.y, w: shape.w, h: shape.h };
+  const r = Math.ceil(shape.size / 2) + 2;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of shape.pts) {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  }
+  const x0 = clamp(Math.floor(minX - r), 0, S.w - 1);
+  const y0 = clamp(Math.floor(minY - r), 0, S.h - 1);
+  const x1 = clamp(Math.ceil(maxX + r) + 1, 1, S.w);
+  const y1 = clamp(Math.ceil(maxY + r) + 1, 1, S.h);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+/* 造一张 bbox 尺寸的遮罩：选区里 alpha=255，外面 0；边缘硬切，绝不留半透明残留 */
+function buildMask(bbox, shape) {
+  const w = bbox.w, h = bbox.h;
+  const mc = newCanvas(w, h);
+  const mctx = mc.getContext('2d', { willReadFrequently: true });
+  mctx.fillStyle = '#fff';
+  if (shape.kind === 'rect') {
+    mctx.fillRect(0, 0, w, h);
+  } else {
+    const ox = bbox.x, oy = bbox.y;
+    const pts = shape.pts.map(p => ({ x: p.x - ox, y: p.y - oy }));
+    mctx.lineWidth = shape.size;
+    mctx.lineCap = 'round';
+    mctx.lineJoin = 'round';
+    mctx.strokeStyle = '#fff';
+    mctx.fillStyle = '#fff';
+    if (pts.length === 1) {
+      mctx.beginPath(); mctx.arc(pts[0].x, pts[0].y, shape.size / 2, 0, Math.PI * 2); mctx.fill();
+    } else {
+      mctx.beginPath(); mctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) mctx.lineTo(pts[i].x, pts[i].y);
+      mctx.stroke();
+    }
+  }
+  // 硬切 alpha：只要沾到一点就整像素盖掉（宁可多盖 1px，不留半透明边）
+  const id = mctx.getImageData(0, 0, w, h);
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 0) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255; }
+  }
+  mctx.putImageData(id, 0, 0);
+  return { maskCanvas: mc, maskData: d };
+}
+
+/* ======================= 颜色 / 行高分析 ======================= */
+function analyzeColors(imgData, maskData) {
+  const d = imgData.data, n = imgData.width * imgData.height;
+  const buckets = new Map();
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    if (maskData[i * 4 + 3] !== 255) continue;
+    total++;
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    const k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    let bk = buckets.get(k);
+    if (!bk) { bk = { n: 0, r: 0, g: 0, b: 0 }; buckets.set(k, bk); }
+    bk.n++; bk.r += r; bk.g += g; bk.b += b;
+  }
+  let best = null;
+  for (const bk of buckets.values()) if (!best || bk.n > best.n) best = bk;
+  const bg = best ? [Math.round(best.r / best.n), Math.round(best.g / best.n), Math.round(best.b / best.n)] : [255, 255, 255];
+  const bgLum = lu(bg[0], bg[1], bg[2]);
+  const inkBuckets = new Map();
+  for (let i = 0; i < n; i++) {
+    if (maskData[i * 4 + 3] !== 255) continue;
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    if (Math.abs(lu(r, g, b) - bgLum) <= 55) continue;
+    const k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    let bk = inkBuckets.get(k);
+    if (!bk) { bk = { n: 0, r: 0, g: 0, b: 0 }; inkBuckets.set(k, bk); }
+    bk.n++; bk.r += r; bk.g += g; bk.b += b;
+  }
+  let bestInk = null;
+  for (const bk of inkBuckets.values()) if (!bestInk || bk.n > bestInk.n) bestInk = bk;
+  let ink;
+  if (bestInk) ink = [Math.round(bestInk.r / bestInk.n), Math.round(bestInk.g / bestInk.n), Math.round(bestInk.b / bestInk.n)];
+  else ink = bgLum > 128 ? [24, 24, 28] : [236, 238, 242];
+  return { bg, ink, bgLum, total };
+}
+
+/* 按行扫“墨迹”，把一条条文字行找出来 */
+function detectBands(imgData, maskData, bgLum) {
+  const w = imgData.width, h = imgData.height, d = imgData.data;
+  const ink = new Int32Array(h);
+  for (let y = 0; y < h; y++) {
+    let c = 0;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (maskData[i * 4 + 3] !== 255) continue;
+      if (Math.abs(lu(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) - bgLum) > 45) c++;
+    }
+    ink[y] = c;
+  }
+  let maxInk = 0;
+  for (let y = 0; y < h; y++) if (ink[y] > maxInk) maxInk = ink[y];
+  if (maxInk < 3) return [];
+  const thr = Math.max(2, Math.round(w * 0.008));
+  const runs = [];
+  let start = -1;
+  for (let y = 0; y <= h; y++) {
+    const on = y < h && ink[y] >= thr;
+    if (on && start < 0) start = y;
+    else if (!on && start >= 0) { runs.push([start, y - 1]); start = -1; }
+  }
+  const merged = [];
+  for (const r of runs) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] - last[1] <= 2) last[1] = r[1]; else merged.push([r[0], r[1]]);
+  }
+  let bands = merged.filter(r => r[1] - r[0] + 1 >= 4).map(r => ({ y0: r[0], y1: r[1] }));
+  if (!bands.length) return [];
+  if (bands.length === 1 && (bands[0].y1 - bands[0].y0 + 1) > h * 0.62) return [];
+  return refineBands(bands, h);
+}
+function refineBands(bands, h) {
+  const heights = bands.map(b => b.y1 - b.y0 + 1).sort((a, b) => a - b);
+  const med = heights[Math.floor(heights.length / 2)];
+  const kept = [];
+  for (const b of bands) {
+    const bh = b.y1 - b.y0 + 1;
+    const touchTop = b.y0 <= 0, touchBottom = b.y1 >= h - 1;
+    if (bh < med * 0.55) continue;
+    let cy = (b.y0 + b.y1 + 1) / 2;
+    if (touchTop && bh < med * 0.95) cy = b.y1 + 1 - med * 0.86 / 2;
+    if (touchBottom && bh < med * 0.95) cy = b.y0 + med * 0.86 / 2;
+    kept.push({ cy, bh: Math.max(bh, Math.round(med * 0.86)) });
+  }
+  return kept;
+}
+function fallbackBands(h) {
+  const lineH = 26, bh = Math.max(8, Math.round(lineH * 0.74));
+  const bands = [];
+  for (let y = 0; y < h; y += lineH) {
+    const y0 = Math.min(h - 1, y + Math.round((lineH - bh) / 2));
+    bands.push({ cy: y0 + bh / 2, bh });
+  }
+  return bands;
+}
+
+/* ======================= 画假字 ======================= */
+function drawGlyphs(g, w, h, bands, ink) {
+  g.textBaseline = 'middle';
+  for (const band of bands) {
+    const size = clamp(Math.round(band.bh / 0.86), 8, 96);
+    g.font = size + 'px ' + FONT_STACK;
+    const cy = band.cy;
+    let x = -rnd() * size * 0.6;
+    while (x < w) {
+      const ch = pick(POOL);
+      const cw = g.measureText(ch).width;
+      g.fillStyle = css(ink, 0.74 + rnd() * 0.26);
+      g.fillText(ch, x, cy + (rnd() - 0.5) * size * 0.05);
+      x += Math.max(cw * 0.92, size * 0.42) + 0.6;
+    }
+  }
+}
+
+/* 在已经画好的假字上压马赛克（只平均遮罩内的像素，不会把真像素颜色混进来） */
+function mosaicRegion(rctx, maskData, w, h, block) {
+  if (block < 2) return;
+  const id = rctx.getImageData(0, 0, w, h);
+  const d = id.data;
+  for (let y0 = 0; y0 < h; y0 += block) {
+    const y1 = Math.min(h, y0 + block);
+    for (let x0 = 0; x0 < w; x0 += block) {
+      const x1 = Math.min(w, x0 + block);
+      let r = 0, gg = 0, b = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = (y * w + x) * 4;
+        if (maskData[i + 3] !== 255) continue;
+        r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++;
+      }
+      if (!n) continue;
+      const R = Math.round(r / n), G = Math.round(gg / n), B = Math.round(b / n);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = (y * w + x) * 4;
+        if (maskData[i + 3] !== 255) continue;
+        d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = 255;
+      }
+    }
+  }
+  rctx.putImageData(id, 0, 0);
+}
+
+/* ======================= 核心：应用一块遮罩 ======================= */
+function applyShape(rawShape) {
+  if (!S.work || S.busy) return;
+  S.busy = true;
+  try {
+    const shape = padShape(rawShape);   // 自动外扩一圈，边缘不露字
+    const bbox = shapeBBox(shape);
+    if (bbox.w < 1 || bbox.h < 1) return;
+    const { maskCanvas, maskData } = buildMask(bbox, shape);
+    const { x: bx, y: by, w, h } = bbox;
+    const workCtx = S.workCtx;
+
+    // 1) 记一份撤销补丁
+    const before = workCtx.getImageData(bx, by, w, h);
+    S.history.push({ x: bx, y: by, w, h, data: new ImageData(new Uint8ClampedArray(before.data), w, h) });
+    if (S.history.length > HISTORY_LIMIT) S.history.shift();
+
+    const reg = newCanvas(w, h);
+    const rctx = reg.getContext('2d', { willReadFrequently: true });
+    rctx.putImageData(new ImageData(new Uint8ClampedArray(before.data), w, h), 0, 0);
+
+    // 换字打码：背景采样 → 整块用背景色盖掉原像素 → 画随机字 → 压马赛克
+    const cur = new ImageData(new Uint8ClampedArray(before.data), w, h);
+    const colors = analyzeColors(cur, maskData);
+    // 2) 整块铺背景色（这一步已经把所有原像素抹掉了），只铺遮罩内
+    const bgLayer = newCanvas(w, h);
+    const bctx = bgLayer.getContext('2d');
+    bctx.fillStyle = css(colors.bg);
+    bctx.fillRect(0, 0, w, h);
+    bctx.globalCompositeOperation = 'destination-in';
+    bctx.drawImage(maskCanvas, 0, 0);
+    rctx.drawImage(bgLayer, 0, 0);
+
+    // 3) 随机字层
+    const glyLayer = newCanvas(w, h);
+    const gctx = glyLayer.getContext('2d');
+    let bands = detectBands(cur, maskData, colors.bgLum);
+    if (!bands.length) bands = fallbackBands(h);
+    drawGlyphs(gctx, w, h, bands, colors.ink);
+    gctx.globalCompositeOperation = 'destination-in';
+    gctx.drawImage(maskCanvas, 0, 0);
+    rctx.drawImage(glyLayer, 0, 0);
+
+    // 4) 马赛克
+    mosaicRegion(rctx, maskData, w, h, S.mosaic);
+
+    // 5) 写回工作画布（putImageData 是整块替换，不做任何混合）
+    workCtx.putImageData(rctx.getImageData(0, 0, w, h), bx, by);
+
+    S.edited = true;
+    updateUI();
+  } finally {
+    S.busy = false;
+  }
+}
+
+/* ======================= 撤销 / 清除 ======================= */
+function undo() {
+  const p = S.history.pop();
+  if (!p) { flash('没有可撤销的步骤了'); return; }
+  S.workCtx.putImageData(p.data, p.x, p.y);
+  S.edited = S.history.length > 0;
+  drawView(); updateUI();
+}
+function resetAll() {
+  if (!S.orig) return;
+  S.workCtx.drawImage(S.orig, 0, 0);
+  S.history = []; S.edited = false;
+  drawView(); updateUI(); flash('已清除全部，回到原图');
+}
+
+/* ======================= 导出 ======================= */
+function flattenCanvas() {
+  // 压平成一张全新的单层位图：只含当前处理后的像素
+  const c = newCanvas(S.w, S.h);
+  const x = c.getContext('2d');
+  x.drawImage(S.work, 0, 0);
+  return c;
+}
+function canvasToBlob(type, quality) {
+  return new Promise((resolve, reject) => {
+    const c = flattenCanvas();
+    c.toBlob(b => b ? resolve(b) : reject(new Error('导出失败')), type, quality);
+  });
+}
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+async function download() {
+  if (!S.work) return false;
+  try {
+    const blob = await canvasToBlob('image/png');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'RealMask-' + stamp() + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    flash('已导出 ' + a.download + '（' + Math.round(blob.size / 1024) + ' KB）');
+    return true;
+  } catch (err) { flash('导出失败：' + err.message); return false; }
+}
+async function copyToClipboard() {
+  if (!S.work) return;
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw new Error('浏览器不支持写入剪贴板');
+    const blob = await canvasToBlob('image/png');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    flash('已复制到剪贴板');
+  } catch (err) {
+    // 预览框/本地文件等环境可能被 permissions policy 拦下剪贴板写入，
+    // 别让用户卡在报错上：自动改走下载 PNG。
+    if (await download()) flash('复制被浏览器拦了，已自动下载 PNG，去下载文件夹拿就行');
+  }
+}
+
+/* ======================= UI 绑定 ======================= */
+let flashTimer = 0;
+function flash(msg) {
+  $('statusText').textContent = msg;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => updateUI(true), 5000);
+}
+function updateUI(keepStatus) {
+  const has = !!S.work;
+  $('undoBtn').disabled = !has || !S.history.length;
+  $('resetBtn').disabled = !has || !S.edited;
+  $('exportBtn').disabled = !has;
+  $('copyBtn').disabled = !has;
+  $('metaText').textContent = has ? (S.w + ' × ' + S.h + ' · 已遮 ' + S.history.length + ' 处') : '';
+  if (has && !keepStatus) $('statusText').textContent = S.edited ? '继续遮，或者导出' : '拖拽框选要遮的内容';
+}
+
+$('pickBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
+
+$('toolSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-tool]');
+  if (!btn) return;
+  setTool(btn.dataset.tool);
+});
+function setTool(t) {
+  S.tool = t;
+  for (const b of document.querySelectorAll('#toolSeg button')) b.classList.toggle('active', b.dataset.tool === t);
+  view.style.cursor = t === 'rect' ? 'crosshair' : 'cell';
+}
+
+$('undoBtn').addEventListener('click', undo);
+$('resetBtn').addEventListener('click', resetAll);
+$('exportBtn').addEventListener('click', download);
+$('copyBtn').addEventListener('click', copyToClipboard);
+
+// 拖拽导入
+['dragenter', 'dragover'].forEach(t => stageInner.addEventListener(t, e => { e.preventDefault(); stageInner.classList.add('dragover'); }));
+stageInner.addEventListener('dragleave', e => { if (!stageInner.contains(e.relatedTarget)) stageInner.classList.remove('dragover'); });
+stageInner.addEventListener('drop', e => {
+  e.preventDefault(); stageInner.classList.remove('dragover');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+// 粘贴导入
+window.addEventListener('paste', e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const it of items) {
+    if (it.kind === 'file' && /^image\//.test(it.type)) {
+      const f = it.getAsFile();
+      if (f) { e.preventDefault(); loadFile(f); }
+      break;
+    }
+  }
+});
+
+// 快捷键
+window.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (S.work) undo(); return; }
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.work) download(); return; }
+  if (mod || e.altKey) return;
+  if (e.key === '1') setTool('rect');
+  else if (e.key === '2') setTool('brush');
+});
+
+// 给自动化自测用的钩子（不影响界面）
+window.__realmask = {
+  loadFile,
+  applyRect(x, y, w, h) { applyShape({ kind: 'rect', x, y, w, h }); drawView(); },
+  applyStroke(pts, size) { applyShape({ kind: 'brush', pts, size: size || S.brush }); drawView(); },
+  undo, reset: resetAll,
+  setTool,
+  async exportDataURL() {
+    const blob = await canvasToBlob('image/png');
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  },
+  state() { return { w: S.w, h: S.h, history: S.history.length, edited: S.edited, tool: S.tool, pad: S.pad, brush: S.brush, mosaic: S.mosaic }; },
+  patches() { return S.history.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h })); },
+};
+})();
+</script>
+</body>
+</html>
